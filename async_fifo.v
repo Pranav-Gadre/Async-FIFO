@@ -73,24 +73,28 @@ module async_fifo #(
 		end 
 	end 
 	
+	wire [SIZE:0] rd_ptr_eff = valid_rd ? rd_next : rd_ptr;
+	
 	always @ (posedge read_clk or posedge reset_rsync) begin 
 		if (reset_rsync) begin 
 			fifo_empty <= 'd1;
 		end else begin 
-			fifo_empty <= (rd_next == wr_ptr_rd_clk2);
+			fifo_empty <= (rd_ptr_eff == wr_ptr_rd_clk2);
 		end 
 	end 
 	
-	assign wr_2nd_msb = wr_next[SIZE]  ^ wr_next[SIZE-1];
+	wire [SIZE:0]  wr_ptr_eff  = valid_wr ? wr_next : wr_ptr;
+	
+	assign wr_2nd_msb = wr_ptr_eff[SIZE]  ^ wr_ptr_eff[SIZE-1];
 	assign rd_2nd_msb = rd_ptr_wr_clk2[SIZE] ^ rd_ptr_wr_clk2[SIZE-1];
 	
 	always @ (posedge write_clk or posedge reset_wsync) begin 
 		if (reset_wsync) begin 
 			fifo_full <= 'd0;
 		end else begin 
-			fifo_full <= ((wr_next[SIZE] != rd_ptr_wr_clk2[SIZE]) && 
+			fifo_full <= ((wr_ptr_eff[SIZE] != rd_ptr_wr_clk2[SIZE]) && 
 									  (wr_2nd_msb == rd_2nd_msb) &&
-										(wr_next[SIZE-2:0] == rd_ptr_wr_clk2[SIZE-2:0]));
+										(wr_ptr_eff[SIZE-2:0] == rd_ptr_wr_clk2[SIZE-2:0]));
 		end 
 	end 
 	
